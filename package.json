@@ -1,0 +1,74 @@
+{
+  "name": "dsh-git-workbench",
+  "version": "0.3.3",
+  "description": "DeepSeek Harness git development workbench: captures git context (branch, status, worktrees, stash, recent commits) into every session, asks which branch/worktree to develop in at session start, and switches branches / creates and manages worktrees through /git commands, an agent tool, and a Settings page. Configurable from Settings → Plugins.",
+  "private": false,
+  "type": "module",
+  "main": "lib/index.js",
+  "license": "MIT",
+  "author": {
+    "name": "dsh-git-workbench contributors"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kaixinbaba/dsh-git-workbench.git"
+  },
+  "homepage": "https://github.com/kaixinbaba/dsh-git-workbench#readme",
+  "bugs": {
+    "url": "https://github.com/kaixinbaba/dsh-git-workbench/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "plugin",
+    "git",
+    "branch",
+    "worktree",
+    "git-worktree",
+    "checkout",
+    "stash"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.1.0-rc.6"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-theme"
+      ],
+      "platform": "web"
+    }
+  },
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "client",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "schemastery": "^3.18.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
