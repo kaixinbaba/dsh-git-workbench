@@ -1,6 +1,6 @@
 {
   "name": "dsh-git-workbench",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "DeepSeek Harness git development workbench: captures git context (branch, status, worktrees, stash, recent commits) into every session, asks which branch/worktree to develop in at session start, and switches branches / creates and manages worktrees through /git commands, an agent tool, and a Settings page. Configurable from Settings → Plugins.",
   "private": false,
   "type": "module",
