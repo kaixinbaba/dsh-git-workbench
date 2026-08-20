@@ -16,6 +16,7 @@ var module = { exports: {} }; var exports = module.exports;
  */
 
 const React = require('react')
+const ReactDOM = require('react-dom')
 const h = React.createElement
 const { useState, useEffect, useCallback } = React
 
@@ -75,7 +76,7 @@ const zh = {
   decisionForce: '强制（丢弃改动）',
   openNewSession: '在该目录打开新 DSH 会话以在此 worktree 开发',
   busy: '执行中…',
-  // composer dock
+  // composer top row
   dockCurrent: '使用当前分支',
   dockNewBranch: '创建新的分支',
   dockNewWt: '创建新的 worktree',
@@ -143,7 +144,7 @@ const en = {
   decisionForce: 'Force (discard changes)',
   openNewSession: 'Open a new DSH session in this directory to develop in this worktree',
   busy: 'Working…',
-  // composer dock
+  // composer top row
   dockCurrent: 'Use current branch',
   dockNewBranch: 'Create a new branch',
   dockNewWt: 'Create a new worktree',
@@ -206,11 +207,13 @@ const CSS = `
 .gwb-inline{display:flex;gap:8px}
 .gwb-inline .gwb-input{flex:1}
 .gwb-decision{border:1px solid var(--dsw-alias-state-error-primary,#dc2626);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#dc2626) 6%,transparent)}
-/* composer dock */
-.gwb-dock{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;padding:0;font-size:12px;color:var(--dsw-alias-label-secondary,#6b7280);vertical-align:middle}
+/* composer top row */
+[data-model-preset-actions]{container-type:inline-size;flex-wrap:wrap}
+.gwb-dock{box-sizing:border-box;width:min(calc(var(--dsh-composer-card-max-width) + 2 * var(--dsh-composer-side-clearance)),100%);margin-inline:auto;padding-inline:var(--dsh-composer-side-clearance);display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%;font-size:12px;color:var(--dsw-alias-label-secondary,#6b7280);vertical-align:middle}
+[data-model-preset-actions]>.gwb-dock{order:-1;flex:1 1 auto;width:auto;margin:0 auto 0 0;padding:0;overflow:hidden}
 .gwb-dock-row{display:contents}
-.gwb-dock-branch{display:inline-flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;font-family:var(--ds-font-family-code,ui-monospace,monospace);font-size:12px}
-.gwb-dock-select{box-sizing:border-box;max-width:168px;height:26px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:7px;padding:2px 24px 2px 8px;font:inherit;font-size:12px;line-height:20px;color:var(--dsw-alias-label-secondary,#6b7280);outline:none}
+.gwb-dock-branch{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;font-family:var(--ds-font-family-code,ui-monospace,monospace);font-size:12px}
+.gwb-dock-select{box-sizing:border-box;min-width:0;max-width:168px;height:26px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:7px;padding:2px 24px 2px 8px;font:inherit;font-size:12px;line-height:20px;color:var(--dsw-alias-label-secondary,#6b7280);outline:none}
 .gwb-dock-select:focus{border-color:var(--dsw-alias-state-business-primary,#4f6ef7)}
 .gwb-dock-input{box-sizing:border-box;width:160px;height:26px;background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:7px;padding:2px 8px;font:inherit;font-size:12px;color:inherit;outline:none}
 .gwb-dock-btn{height:26px;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:7px;padding:2px 9px;font:inherit;font-size:12px;line-height:20px;cursor:pointer;background:transparent;color:var(--dsw-alias-label-primary,#1f2328);white-space:nowrap}
@@ -218,6 +221,12 @@ const CSS = `
 .gwb-dock-btn.primary{background:var(--dsw-alias-button-primary-fill,#4f6ef7);color:var(--dsw-alias-label-primary-foreground,#fff);border:none}
 .gwb-dock-hint{font-size:11px;color:var(--dsw-alias-label-tertiary,#9ca3af);white-space:nowrap}
 .gwb-dock-hint.err{color:var(--dsw-alias-state-error-primary,#dc2626)}
+@container (max-width:720px){
+  [data-model-preset-actions]>.gwb-dock{flex:1 0 100%;width:100%;margin:0;overflow:visible}
+  [data-model-preset-actions]>.gwb-dock .gwb-dock-branch{flex:1 1 220px;overflow:visible}
+  [data-model-preset-actions]>.gwb-dock .gwb-dock-select{flex:1 1 150px}
+  [data-model-preset-actions]>.gwb-dock .gwb-dock-input{flex:1 1 160px;width:auto}
+}
 `
 
 function injectStyles() {
@@ -611,11 +620,11 @@ function GitPanel({ t }) {
   }
 
 // ---------------------------------------------------------------------------
-// Composer dock: git status strip + environment dropdown (new-session + session)
+// Composer top row: git status strip + environment dropdown (new-session + session)
 // ---------------------------------------------------------------------------
 /**
- * Rendered inside conversation.input.dock (hero and active composer). Shows the
- * current session's git state and lets the user pick the working environment:
+ * Rendered through conversation.input.dock (hero and active composer), then
+ * portaled into the model-shortcut row when it is present. Shows the current session's git state and lets the user pick the working environment:
  *   1. use the current branch (default)
  *   2. create a new branch (disabled while the tree is dirty)
  *   3. create a new worktree (disabled while the tree is dirty)
@@ -626,28 +635,48 @@ function GitDock({ zone, t, workspaces }) {
   const session = zone && zone.session ? zone.session : null
   const sessionId = session ? (session.sessionId ?? session.id ?? null) : null
   const [git, setGit] = useState(null)
+  const [workspacePath, setWorkspacePath] = useState(null)
+  const [loadError, setLoadError] = useState(false)
   const [choice, setChoice] = useState('current')
   const [branchName, setBranchName] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
   const [newWtWorkspaceId, setNewWtWorkspaceId] = useState(null)
+  const [shortcutRow, setShortcutRow] = useState(null)
 
   const load = useCallback(function () {
-    if (!sessionId) { setGit(null); return }
-    setGit('loading')
+    if (!sessionId) { setGit(null); setLoadError(false); return }
     fetchJson('/dsh-git-workbench/session-state?sessionId=' + encodeURIComponent(sessionId), { cache: 'no-store' })
-      .then(function (pair) { setGit(pair.body.ok && pair.body.git ? pair.body.git : null) })
-      .catch(function () { setGit('error') })
+      .then(function (pair) {
+        if (pair.status !== 200 || !pair.body.ok) { setLoadError(true); return }
+        setLoadError(false)
+        setWorkspacePath(pair.body.path || null)
+        setGit(pair.body.git || null)
+      })
+      .catch(function () { setLoadError(true) })
   }, [sessionId])
 
-  useEffect(function () { injectStyles(); load() }, [load])
+  useEffect(function () { setGit(null); setLoadError(false); injectStyles(); load() }, [load])
+  useEffect(function () {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return
+    var slot = document.querySelector('[data-slot="conversation.input.dock"]')
+    if (!slot) return
+    var syncShortcutRow = function () {
+      var next = slot.querySelector('[data-model-preset-actions]')
+      setShortcutRow(function (current) { return current === next ? current : next })
+    }
+    syncShortcutRow()
+    var observer = new MutationObserver(syncShortcutRow)
+    observer.observe(slot, { childList: true })
+    return function () { observer.disconnect() }
+  }, [])
   useEffect(function () {
     if (!sessionId) return
     var timer = setInterval(load, 15000)
     return function () { clearInterval(timer) }
   }, [sessionId, load])
 
-  if (!sessionId) return null
+  if (!sessionId || (git === null && !loadError)) return null
 
   var dirty = false
   var statusCounts = ''
@@ -672,7 +701,7 @@ function GitDock({ zone, t, workspaces }) {
     fetchJson('/dsh-git-workbench/op', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: action, name: name, branch: name }),
+      body: JSON.stringify({ path: workspacePath, action: action, name: name, branch: name }),
     })
       .then(function (pair) {
         var body = pair.body
@@ -699,7 +728,7 @@ function GitDock({ zone, t, workspaces }) {
     fetchJson('/dsh-git-workbench/op', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: 'stash', stashAction: 'push' }),
+      body: JSON.stringify({ path: workspacePath, action: 'stash', stashAction: 'push' }),
     })
       .then(function (pair) {
         if (pair.status === 200 && pair.body.ok) { setMsg({ kind: 'ok', text: pair.body.text }); load() }
@@ -709,15 +738,13 @@ function GitDock({ zone, t, workspaces }) {
       .finally(function () { setBusy(false) })
   }
 
-  return h('div', { className: 'gwb-dock' },
+  var dock = h('div', { className: 'gwb-dock' },
     h('div', { className: 'gwb-dock-row' },
-      git === 'loading' && h('span', { className: 'gwb-dock-hint' }, t('loading')),
-      git === 'error' && h('span', { className: 'gwb-dock-hint err' }, t('loadFailed')),
-      git === null && h('span', { className: 'gwb-dock-hint' }, t('notRepo')),
-      git && git !== 'loading' && git !== 'error' && h('span', { className: 'gwb-dock-branch' },
+      loadError && h('span', { className: 'gwb-dock-hint err' }, t('loadFailed')),
+      git && h('span', { className: 'gwb-dock-branch' },
         h('span', { className: 'gwb-chip ' + (dirty ? 'dirty' : 'clean') }, git.branch || 'detached'),
         h('span', { className: 'gwb-dock-hint' }, dirty ? statusCounts : t('worktreeStatus') + ': clean'))),
-    git && git !== 'loading' && git !== 'error' && h('div', { className: 'gwb-dock-row' },
+    git && h('div', { className: 'gwb-dock-row' },
       h('select', { className: 'gwb-dock-select', value: choice, disabled: busy, onChange: function (e) { setChoice(e.target.value); setMsg(null) } },
         h('option', { value: 'current' }, t('dockCurrent')),
         h('option', { value: 'newBranch', disabled: dirty }, t('dockNewBranch')),
@@ -735,6 +762,7 @@ function GitDock({ zone, t, workspaces }) {
     newWtWorkspaceId && h('div', { className: 'gwb-dock-row' },
       h('button', { type: 'button', className: 'gwb-dock-btn primary', onClick: function () { workspaces.startSession(newWtWorkspaceId) } }, t('dockOpenNewSession'))),
     msg && h('span', { className: 'gwb-status ' + msg.kind }, msg.text))
+  return shortcutRow ? ReactDOM.createPortal(dock, shortcutRow) : dock
 }
 
 
@@ -771,8 +799,8 @@ exports.apply = function apply(ctx) {
     inject: () => ({ t }),
   }, () => h(GitPanel, { t })))
 
-  ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
-    name: 'conversation.input.left',
+  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock',
     id: 'git-workbench',
     order: 20,
     label: () => t('tabLabel'),

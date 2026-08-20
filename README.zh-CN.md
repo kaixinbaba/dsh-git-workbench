@@ -15,7 +15,7 @@
   - `/git stash [push|list|pop|drop]` — stash 管理
   - `/git worktree list` · `add <branch> [--from <base>] [--dir <path>]` · `remove <path|branch> [--force] [--delete-branch]`
 - **侧边栏 Git 面板（Web）** — 侧边栏底部的 "Git" 按钮打开工作台浮层：选择任意已登记的工作目录，实时查看分支 / ahead-behind / 工作区状态 / worktrees / stashes / 最近提交，并一键执行带护栏的操作（切换分支、新建分支、新建 worktree、删除 worktree、stash push/pop/drop）。脏工作区的决策内联呈现（先 stash / 强制 / 取消）。
-- **输入框 git 条（Web）** — 输入框上方（新建会话与每个会话）显示当前工作目录的分支与 clean/dirty 状态，附环境下拉框：**使用当前分支**（默认）/ **创建新的分支** / **创建新的 worktree**。有未提交改动时创建类选项禁用（附"stash 一下"快捷按钮）；创建 worktree 后自动登记为工作目录，并提供"在新 worktree 开会话"按钮。
+- **输入框 git 条（Web）** — 输入框卡片顶部（新建会话与每个会话）左侧显示当前工作目录的分支、clean/dirty 状态与环境下拉框，并与右侧的模型快捷按钮保持同一行；空间不足时 Git 控件会自动换到独立一行，避免裁切。选项包括：**使用当前分支**（默认）/ **创建新的分支** / **创建新的 worktree**；非 git 仓库不显示该区域。有未提交改动时创建类选项禁用（附"stash 一下"快捷按钮）；创建 worktree 后自动登记为工作目录，并提供"在新 worktree 开会话"按钮。
 - **合并与清理策略（agent 规则）** — 当前分支非主分支（自动检测 main → master → develop）时，agent 遵循常驻规则：你说"合并到 main / 上线 / 发布"时，用 `git_workbench`（新增 `merge` 操作，支持目标分支在别的 worktree 检出、脏工作区护栏、已合并检测）把当前分支合并进主分支，然后**询问你**合并后分支/worktree 是删除还是保留，只有你明确选择后才删除。
 - **安全护栏**
   - 脏工作区切分支会被拦截，工具返回 `needsDecision`，选项：**先 stash** / force / 取消。force 受 `allowForceSwitch` 控制（默认关闭）。
@@ -57,5 +57,5 @@ worktree 是独立目录，在 DSH 里每个 worktree 对应独立的 workspace/
 ## 测试
 
 ```sh
-npm test   # 49 个单元 + 真实 git 集成测试（临时仓库）
+npm test   # 客户端回归、单元与真实 git 集成测试（临时仓库）
 ```
